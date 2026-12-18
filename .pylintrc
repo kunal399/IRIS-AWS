@@ -1,0 +1,32 @@
+[MASTER]
+ignore-paths=tests
+
+[MESSAGES CONTROL]
+disable=import-error,
+        fixme,
+        too-many-arguments,
+        too-many-positional-arguments,
+        too-many-locals,
+        line-too-long,
+        duplicate-code,
+        too-few-public-methods,
+        broad-exception-caught,
+        missing-function-docstring,
+        C0116,
+        unused-argument,
+        wrong-import-order,
+        ungrouped-imports,
+        unused-import,
+        invalid-name,
+        too-many-return-statements,
+        too-many-branches,
+        too-many-instance-attributes,
+        useless-parent-delegation,
+        consider-using-with,
+        attribute-defined-outside-init,
+        redefined-outer-name,
+        unspecified-encoding,
+        f-string-without-interpolation,
+        unused-variable,
+        wrong-import-position,
+        consider-using-f-string

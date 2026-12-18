@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Short Call PCS Predictions - SageMaker preprocessed (headerless, normalized)",
+  "model": {
+    "name": "sc-pcs-predictions",
+    "version": "v1.0",
+    "type": "classification"
+  },
+  "prediction_mapping": {
+    "prediction_label": "prediction_score",
+    "prediction_timestamp": "prediction_timestamp",
+    "prediction_id": "prediction_id",
+    "features": ["date", "fleet", "seat", "base", "hour_bin", "dow", "month", "quarter", "woy", "weekend_ind", "holiday_ind", "within_2d_holiday_ind", "within_3d_holiday_ind", "within_7d_holiday_ind", "timezone", "year"],
+    "tags": ["date", "fleet", "seat", "base", "hour_bin", "dow", "month", "quarter", "woy", "weekend_ind", "holiday_ind", "within_2d_holiday_ind", "within_3d_holiday_ind", "within_7d_holiday_ind", "timezone", "year", "event_id"],
+    "model_type": "MULTI_CLASS"
+  },
+  "actuals_mapping": {
+    "prediction_id": "prediction_id",
+    "actual_label": "actual_label",
+    "actual_count": "actual_count"
+  }
+}

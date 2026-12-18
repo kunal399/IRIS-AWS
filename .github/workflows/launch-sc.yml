@@ -1,0 +1,43 @@
+name: Launch lab training and inference SC
+
+on:
+  workflow_dispatch:
+    inputs:
+      launch_training:
+        description: Launch MLOps Training Pipeline (v15.1.0)
+        type: boolean
+        default: true
+      launch_inference:
+        description: Launch sagemaker-realtime-endpoint-product (v1.3.0)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-east-1
+      GITHUB_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+      - name: Prepare files
+        run: bash scripts/prepare_sc_files.sh
+      - name: Launch Service Catalog products
+        run: |
+          ARGS=""
+          if [ "${{ inputs.launch_training }}" = "true" ]; then ARGS="$ARGS --training"; fi
+          if [ "${{ inputs.launch_inference }}" = "true" ]; then ARGS="$ARGS --inference"; fi
+          python scripts/launch_lab_sc.py --wait $ARGS

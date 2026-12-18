@@ -1,0 +1,15 @@
+__pycache__/
+tests/__pycache__/
+.venv/
+venv/
+.env
+*.pyc
+.idea/
+.DS_Store
+
+# pytest coverage
+# pytest coverage
+.coverage
+coverage.xml
+report.xml
+unit-test-report.xml

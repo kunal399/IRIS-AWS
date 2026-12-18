@@ -1,0 +1,10 @@
+{
+    "ModelFamilyName": "iris",
+    "ModelType": "shortcall-pcs-daily-arize",
+    "ModelPackageGroupName": "ShortCallArize",
+    "ModelPackageRegion": "us-east-1",
+    "ModelInstanceType": "ml.m5.4xlarge",
+    "ModelInstanceCount": "1",
+    "ModelVariant": "",
+    "CustomEntryPoint": false
+}

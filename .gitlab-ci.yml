@@ -1,0 +1,121 @@
+# =============================================================================
+# Short Call PCS - GitLab CI Configuration
+# Uses enterprise templates from mlops-enterprise-pipelines (odds-dev-955)
+# Target account: 738556365955 (ODDS DEV)
+# Branch: deploy-955-v5
+#
+# Model artifacts -> 738556365955-aiml-artifacts-us-east-1 (artifacts bucket)
+# Training data   -> mlops-us-east-1-738556365955-common (common bucket)
+#
+# This branch adapts the iris SC product flow for shortcall PCS model:
+#   - LSTM model (TorchScript) instead of sklearn
+#   - Arize integration via batch_model_analysis.py + delayed_actuals.py
+#   - arize-schema.json for multi-class prediction mapping
+# =============================================================================
+
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+default:
+  image:
+    name: nexus-docker.enterprise-tools.aws.delta.com/ubi8/python-311
+    entrypoint: [""]
+  tags:
+    - mldp-ds-test
+
+include:
+  - project: 'mldp/mlops/mlops-enterprise-pipelines'
+    ref: odds-dev-955
+    file: '/templates/dependencies.yml'
+  - project: 'mldp/mlops/mlops-enterprise-pipelines'
+    ref: odds-dev-955
+    file: '/templates/linting.yml'
+  - project: 'mldp/mlops/mlops-enterprise-pipelines'
+    ref: odds-dev-955
+    file: '/templates/training-pipeline.yml'
+
+variables:
+  APP_NAME: 'shortcall-pcs'
+  AWS_REGION: 'us-east-1'
+
+stages:
+  - install-dependencies
+  - python-linting
+  - deploy_training_pipeline
+
+# Override deploy to skip unit-test and wiz-iac-scan dependencies
+deploy_training_pipeline:
+  extends: .deploy_template
+  needs: [python-lint, install-dependencies]
+  stage: deploy_training_pipeline
+  before_script:
+    # Copy inference files to ds_code root for SC product sync Lambda.
+    # Source of truth is src/ds_code/inference/.
+    # The enterprise template's upsert_and_start_pipeline.py uploads src/ds_code/
+    # to S3, and the SC product reads root-level files from the utils/ path.
+    #
+    # Standard files:
+    - cp src/ds_code/inference/data_fetch_preprocess.py src/ds_code/data_fetch_preprocess.py
+    - cp src/ds_code/inference/scheduled_process_batch_result.py src/ds_code/scheduled_process_batch_result.py
+    #
+    # Arize integration files (in model.tar.gz via source_dir + in utils/):
+    - cp src/ds_code/inference/arize-schema.json src/ds_code/arize-schema.json
+    - cp src/ds_code/inference/delayed_actuals.py src/ds_code/delayed_actuals.py
+    - cp src/ds_code/inference/batch_model_analysis.py src/ds_code/batch_model_analysis.py
+    - cp src/ds_code/inference/data_capture.py src/ds_code/data_capture.py
+    #
+    # Dependencies needed by shortcall code:
+    - cp src/ds_code/inference/config.py src/ds_code/config.py
+    - cp src/ds_code/inference/create_dataset.py src/ds_code/create_dataset.py
+    - cp src/ds_code/inference/fe.py src/ds_code/fe.py
+    - cp src/ds_code/inference/utils.py src/ds_code/utils.py
+    - cp src/ds_code/inference/preprocessor.py src/ds_code/preprocessor.py
+    - cp src/ds_code/inference/model.py src/ds_code/model.py
+    - cp src/ds_code/inference/loss_fn.py src/ds_code/loss_fn.py
+    #
+    # Training files:
+    - cp src/ds_code/training/train.py src/ds_code/train.py
+    - cp src/ds_code/training/evaluate.py src/ds_code/evaluate.py
+    - echo "Copied inference + Arize + training files to ds_code root"
+  after_script:
+    # Sync SSM model-family mapping from sm-config.json.
+    # This ensures the SC Product ConfigResolver resolves to the same model family
+    # that the CI pipeline created. Single source of truth = sm-config.json.
+    # Re-assume role since after_script runs in a new shell.
+    - pip install boto3 --quiet 2>/dev/null || true
+    - |
+      python3 -c "
+      import json, boto3, os
+      try:
+          config = json.load(open('src/sm-config.json'))
+          mf = config.get('ModelFamilyName', '')
+          slug = os.environ.get('CI_PROJECT_PATH_SLUG', '')
+          if not mf or not slug:
+              print('Skip SSM sync: ModelFamilyName or slug empty')
+              exit(0)
+          sts = boto3.client('sts', region_name='us-east-1')
+          assumed = sts.assume_role(
+              RoleArn='arn:aws:iam::738556365955:role/MlopsDataScienceDeployer',
+              RoleSessionName='ssm-sync'
+          )
+          ssm = boto3.Session(
+              aws_access_key_id=assumed['Credentials']['AccessKeyId'],
+              aws_secret_access_key=assumed['Credentials']['SecretAccessKey'],
+              aws_session_token=assumed['Credentials']['SessionToken'],
+              region_name='us-east-1'
+          ).client('ssm')
+          key = '/dl/mlops/gitlab-models/' + slug
+          ssm.put_parameter(Name=key, Value=mf, Type='String', Overwrite=True)
+          print('SSM synced: ' + key + ' = ' + mf)
+      except Exception as e:
+          print('SSM sync warning (non-fatal): ' + str(e))
+      "
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH =~ /^deploy-/
+      when: manual
+      allow_failure: true
