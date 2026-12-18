@@ -41,9 +41,16 @@ logger = logging.getLogger("pipeline")
 DATASET_FILENAME: str = "dataset.parquet"
 TARGETS_PATH: str = "pcs_shortcall_daily"
 
-AWS_REGION = os.environ.get("AWS_REGION")
-TRAINING_IMAGE_URI = "217494637118.dkr.ecr.us-east-1.amazonaws.com/mlops-platform-nonprd-ecr-repository:shortcall-pbs-training_c06095dcc3e6"
-INFERENCE_IMAGE_URI = "217494637118.dkr.ecr.us-east-1.amazonaws.com/mlops-platform-nonprd-ecr-repository:shortcall-pbs-inference_19bdf0b7c863"
+AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
+_ACCOUNT = os.environ.get("AWS_ACCOUNT_ID", "837851420512")
+TRAINING_IMAGE_URI = os.environ.get(
+    "TRAINING_IMAGE_URI",
+    f"{_ACCOUNT}.dkr.ecr.{AWS_REGION}.amazonaws.com/iris-lab-training:latest",
+)
+INFERENCE_IMAGE_URI = os.environ.get(
+    "INFERENCE_IMAGE_URI",
+    f"{_ACCOUNT}.dkr.ecr.{AWS_REGION}.amazonaws.com/iris-lab-inference:latest",
+)
 
 
 def _validate_execution_role(role_arn: str) -> str:

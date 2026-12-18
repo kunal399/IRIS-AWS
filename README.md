@@ -1,33 +1,34 @@
-# iris-deploy-955-v5
+# IRIS-AWS (personal AWS lab)
 
-Iris / short-call model repo for the **personal AWS lab** (account `837851420512`). GitLab CI is replaced with GitHub. Use this repository to launch both lab Service Catalog products.
+Account **837851420512**, region **us-east-1**. GitHub: https://github.com/kunal399/IRIS-AWS
 
-| Product | UI | Catalog |
-|---------|----|---------|
-| Training | Train Model | `MLOps Training Pipeline` **v15.1.0** |
-| Inference | Run Inference → Realtime v1.3.0 | `sagemaker-realtime-endpoint-product` |
+This repo is the GitHub source for both lab Service Catalog products. Docker images are **public `python:3.11-slim`**, not Delta Nexus.
+
+| Step | What runs |
+|------|-----------|
+| **CI** (every push) | Lab sklearn tests + `docker build` of training and inference images + a container smoke-train |
+| **Lab E2E** (manual) | Push images to ECR in 837851420512 → SageMaker training job → model package → launch **training** and **inference** SC |
 
 Lab UI: https://d10wzi17tkpcs4.cloudfront.net/
 
-## Push to GitHub
-
-Remote: https://github.com/kunal399/IRIS-AWS.git
-
-```bash
-git remote add origin https://github.com/kunal399/IRIS-AWS.git
-git branch -M main
-git push -u origin main
-```
-
-GitHub repo secrets (for **Actions → Launch lab training and inference SC**):
+## GitHub secrets (required for E2E)
 
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
-- `AWS_SESSION_TOKEN` (if you use Identity Center short-lived keys)
+- `AWS_SESSION_TOKEN` (Identity Center)
 
-Then **Actions → Launch lab training and inference SC → Run workflow**. That registers `/dl/mlops/github-models/<owner>-<repo>` = `iris` and provisions both products.
+IAM needs ECR, SageMaker, S3, Service Catalog, SSM, `iam:PassRole` on `mlops-lab-sagemaker-domain-role`.
 
-## Launch from the UI (same GitHub repo)
+Then **Actions → Lab E2E (ECR, SageMaker train, Service Catalog) → Run workflow**.
+
+Images:
+
+- `837851420512.dkr.ecr.us-east-1.amazonaws.com/iris-lab-training`
+- `837851420512.dkr.ecr.us-east-1.amazonaws.com/iris-lab-inference`
+
+Training uses sklearn Iris (lab). Original PCS/LSTM + Nexus Dockerfiles are `Dockerfile.delta`.
+
+## UI (same GitHub repo)
 
 **Train Model**
 
@@ -35,25 +36,20 @@ Then **Actions → Launch lab training and inference SC → Run workflow**. That
 |-----------|--------|
 | GitHubRepo | `kunal399/IRIS-AWS` |
 | GitHubBranch | `main` |
-| CronExpressions | leave empty |
-| EnvironmentValue | `/delta/account/environment` |
 
-**Run Inference** (Realtime v1.3.0)
+**Run Inference → Realtime v1.3.0**
 
 | Parameter | Value |
 |-----------|--------|
-| APIName | `iris` (short, lowercase) |
-| Repository URL (`GitlabLink`) | `https://github.com/kunal399/IRIS-AWS` |
-| SageMakerModelPackageArn | `arn:aws:sagemaker:us-east-1:837851420512:model-package/mlops-lab-inference/1` |
+| APIName | `iris` |
+| Repository URL | `https://github.com/kunal399/IRIS-AWS` |
+| SageMakerModelPackageArn | ARN printed by the E2E job (or `mlops-lab-inference/1` until the first E2E run) |
 
-Family name is the last segment of the GitHub repo (`iris-deploy-955-v5` → sanitized for the training state machine). `sm-config.json` sets `"ModelFamilyName": "iris"`.
-
-## Local checks
+## Local
 
 ```bash
-pip install -r requirements.txt
-bash scripts/prepare_sc_files.sh
-pytest tests/unit -q
+pip install -r requirements-lab.txt pytest
+PYTHONPATH=. pytest tests/lab -q
+docker build -f training_docker_script/Dockerfile -t iris-lab-training .
+docker build -f inference_docker_script/Dockerfile -t iris-lab-inference .
 ```
-
-`.gitlab-ci.yml` is the original Delta pipeline (Nexus, `mlops-enterprise-pipelines`, account 738556365955). Do not use it in this lab; GitHub Actions is the path here.

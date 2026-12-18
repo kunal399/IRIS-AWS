@@ -46,7 +46,23 @@ def sync_ssm(ssm, github_repo, model_family):
         print("ssm", key, "=", model_family)
 
 
+def filter_params(sc, product_id, artifact_id, path_id, params):
+    try:
+        tmpl = sc.describe_provisioning_parameters(
+            ProductId=product_id,
+            ProvisioningArtifactId=artifact_id,
+            PathId=path_id,
+        )
+        accepted = {p["ParameterKey"] for p in tmpl.get("ProvisioningArtifactParameters", [])}
+        if accepted:
+            params = {k: v for k, v in params.items() if k in accepted}
+    except ClientError as err:
+        print("describe_provisioning_parameters", err)
+    return params
+
+
 def provision(sc, product_id, artifact_id, path_id, name, params):
+    params = filter_params(sc, product_id, artifact_id, path_id, params)
     try:
         result = sc.provision_product(
             ProductId=product_id,
@@ -105,6 +121,8 @@ def main():
             {
                 "GitHubRepo": github_repo,
                 "GitHubBranch": branch(),
+                "GitLabProjectPath": github_repo,
+                "GitLabBranch": branch(),
                 "CronExpressions": "",
                 "LocalTimezone": "UTC",
                 "NotificationEmailList": "",

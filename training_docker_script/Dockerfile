@@ -1,24 +1,13 @@
-FROM nexus-docker.enterprise-tools.aws.delta.com/python:3.11-slim
+FROM python:3.11-slim
 
-WORKDIR /app
+WORKDIR /opt/ml/code
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements-lab.txt /tmp/requirements-lab.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-lab.txt
 
-# Copy requirements and install
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY src/ds_code/lab/train.py /opt/ml/code/train.py
 
-# Copy source code
-COPY src/ ./src/
-COPY __init__.py .
+ENV PYTHONUNBUFFERED=1
+ENV SM_MODEL_DIR=/opt/ml/model
 
-# Set the Lambda handler entry point
-# This Lambda starts the SageMaker training pipeline
-ENV PYTHONPATH=/app
-
-# Entry point for Lambda
-ENTRYPOINT ["python", "-m", "awslambdaric"]
-CMD ["src.ds_code.training.training_pipeline.lambda_handler"]
+ENTRYPOINT ["python", "/opt/ml/code/train.py"]

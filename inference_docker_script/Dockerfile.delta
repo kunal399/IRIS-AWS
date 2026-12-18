@@ -1,0 +1,2 @@
+FROM nexus-docker.enterprise-tools.aws.delta.com/python:3.11-slim
+# Original Delta Nexus image. Not used in the personal AWS lab.

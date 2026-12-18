@@ -1,0 +1,55 @@
+name: Lab E2E (ECR, SageMaker train, Service Catalog)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ACCOUNT_ID: "837851420512"
+  TRAIN_ECR_REPO: iris-lab-training
+  INF_ECR_REPO: iris-lab-inference
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Ensure ECR repositories
+        run: |
+          aws ecr describe-repositories --repository-names "$TRAIN_ECR_REPO" || aws ecr create-repository --repository-name "$TRAIN_ECR_REPO"
+          aws ecr describe-repositories --repository-names "$INF_ECR_REPO" || aws ecr create-repository --repository-name "$INF_ECR_REPO"
+      - name: Build and push images
+        run: |
+          REG="${{ steps.ecr.outputs.registry }}"
+          docker build -f training_docker_script/Dockerfile -t "$REG/$TRAIN_ECR_REPO:$IMAGE_TAG" -t "$REG/$TRAIN_ECR_REPO:latest" .
+          docker build -f inference_docker_script/Dockerfile -t "$REG/$INF_ECR_REPO:$IMAGE_TAG" -t "$REG/$INF_ECR_REPO:latest" .
+          docker push "$REG/$TRAIN_ECR_REPO:$IMAGE_TAG"
+          docker push "$REG/$TRAIN_ECR_REPO:latest"
+          docker push "$REG/$INF_ECR_REPO:$IMAGE_TAG"
+          docker push "$REG/$INF_ECR_REPO:latest"
+      - name: Train, register, launch SC
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ github.sha }}
+          PYTHONPATH: scripts
+        run: |
+          pip install boto3
+          python scripts/e2e_lab.py

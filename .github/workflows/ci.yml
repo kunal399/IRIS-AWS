@@ -7,17 +7,28 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  lab-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Install
-        run: pip install -r requirements.txt
-      - name: Prepare SC file layout
-        run: bash scripts/prepare_sc_files.sh
-      - name: Unit tests
-        run: pytest tests/unit -q --tb=short
-        continue-on-error: true
+          python-version: "3.11"
+      - name: Install lab deps
+        run: pip install -r requirements-lab.txt pytest
+      - name: Lab unit tests
+        run: PYTHONPATH=. pytest tests/lab -q --tb=short
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build training image
+        run: docker build -f training_docker_script/Dockerfile -t iris-lab-training:ci .
+      - name: Build inference image
+        run: docker build -f inference_docker_script/Dockerfile -t iris-lab-inference:ci .
+      - name: Smoke-train in the training image
+        run: |
+          mkdir -p /tmp/model
+          docker run --rm -v /tmp/model:/opt/ml/model iris-lab-training:ci
+          test -f /tmp/model/model.joblib

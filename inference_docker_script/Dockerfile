@@ -1,23 +1,14 @@
-FROM nexus-docker.enterprise-tools.aws.delta.com/python:3.11-slim
+FROM python:3.11-slim
 
-WORKDIR /app
+WORKDIR /opt/program
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements-lab.txt /tmp/requirements-lab.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-lab.txt
 
-# Copy requirements and install
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY src/ds_code/lab/serve.py /opt/program/serve.py
 
-# Copy source code
-COPY src/ ./src/
-COPY __init__.py .
+ENV PYTHONUNBUFFERED=1
+ENV SM_MODEL_DIR=/opt/ml/model
+EXPOSE 8080
 
-# Set environment
-ENV PYTHONPATH=/app
-
-# Entry point for inference serving
-ENTRYPOINT ["python"]
-CMD ["-m", "src.ds_code.inference.inference"]
+ENTRYPOINT ["python", "/opt/program/serve.py"]
