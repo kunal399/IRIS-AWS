@@ -28,6 +28,23 @@ Images:
 
 Training uses sklearn Iris (lab). Original PCS/LSTM + Nexus Dockerfiles are `Dockerfile.delta`.
 
+## SageMaker training pipeline (lab)
+
+Live pipeline name: **`iris-training-pipeline`**. Definition in repo: `src/lab_pipeline.py`.
+
+The graph still uses the original five step names (`CreatePCSDataset` → `TrainOrdinalMLP` → `CreatePCSModel` → `RegisterModel` → `BatchInferencePCS`). Inside those steps the lab trains **sklearn `LogisticRegression` on `load_iris`**, not PCS short-call.
+
+Working execution in 837851420512: `vtfwl9dtvw9e` (Succeeded). Model package `iris-packages/1`.
+
+From a machine with AWS creds:
+
+```bash
+pip install -r requirements-lab.txt boto3
+PYTHONPATH=. python scripts/run_iris_pipeline.py
+```
+
+That seeds `preprocess.py` + `sourcedir.tar.gz`, updates the pipeline from this repo, and starts a run. The SageMaker execution role needs `s3:GetObject`/`PutObject`/`ListBucket` on the lab output bucket (`AmazonSageMakerFullAccess` does not cover `sc-*` buckets).
+
 ## UI (same GitHub repo)
 
 **Train Model**

@@ -1,7 +1,7 @@
 {
     "ModelFamilyName": "iris",
-    "ModelType": "shortcall-pcs-daily-arize",
-    "ModelPackageGroupName": "ShortCallArize",
+    "ModelType": "sklearn-iris",
+    "ModelPackageGroupName": "iris-packages",
     "ModelPackageRegion": "us-east-1",
     "ModelInstanceType": "ml.m5.4xlarge",
     "ModelInstanceCount": "1",
