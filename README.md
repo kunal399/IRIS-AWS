@@ -45,6 +45,29 @@ PYTHONPATH=. python scripts/run_iris_pipeline.py
 
 That seeds `preprocess.py` + `sourcedir.tar.gz`, updates the pipeline from this repo, and starts a run. The SageMaker execution role needs `s3:GetObject`/`PutObject`/`ListBucket` on the lab output bucket (`AmazonSageMakerFullAccess` does not cover `sc-*` buckets).
 
+## SageMaker inference pipeline (lab)
+
+Live pipeline name: **`lab-iris-inference-pipeline`**. Definition: `src/lab_inference_pipeline.py`.
+
+This graph does **not** train. It scores with registered package `iris-packages/1`:
+
+`CreatePCSDataset` → `CreatePCSModel` → `BatchInferencePCS` → `ProcessBatchResults` → `PublishBatchOutput`
+
+Working execution: `d1y56n9hqau9` (Succeeded). Batch output twelve class-0 predictions on the first 12 setosa rows. Endpoint from SC launch: `lab-iris-ep`.
+
+```bash
+PYTHONPATH=. python scripts/run_iris_inference_pipeline.py
+```
+
+**Run Inference → scheduled batch** (UI)
+
+| Parameter | Value |
+|-----------|--------|
+| Provisioned product name | `lab-iris-2` (already launched) |
+| SageMakerModelPackageArn | `arn:aws:sagemaker:us-east-1:837851420512:model-package/iris-packages/1` |
+| APIName | `lab-iris` |
+| Repository URL | `https://github.com/kunal399/IRIS-AWS` |
+
 ## UI (same GitHub repo)
 
 **Train Model**
