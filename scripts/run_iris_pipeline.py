@@ -14,7 +14,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
-from src.lab_pipeline import STEP_NAMES, pipeline_definition  # noqa: E402
+from src.pipeline import TRAINING_STEPS, training_pipeline_definition  # noqa: E402
 
 
 def _repo_bytes(relpath):
@@ -24,9 +24,9 @@ def _repo_bytes(relpath):
 
 
 def _sourcedir():
-    train = _repo_bytes("src/ds_code/lab/train.py")
-    infer = _repo_bytes("src/ds_code/lab/inference.py")
-    pre = _repo_bytes("src/ds_code/lab/preprocess.py")
+    train = _repo_bytes("src/ds_code/training/iris_train.py")
+    infer = _repo_bytes("src/ds_code/inference/sklearn_inference.py")
+    pre = _repo_bytes("src/ds_code/training/preprocess.py")
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         for name, raw in (("train.py", train), ("inference.py", infer), ("preprocess.py", pre)):
@@ -71,11 +71,11 @@ def main():
             ],
         }),
     )
-    s3.put_object(Bucket=bucket, Key="lab/code/preprocess.py", Body=_repo_bytes("src/ds_code/lab/preprocess.py"))
+    s3.put_object(Bucket=bucket, Key="lab/code/preprocess.py", Body=_repo_bytes("src/ds_code/training/preprocess.py"))
     s3.put_object(Bucket=bucket, Key="lab/sourcedir.tar.gz", Body=_sourcedir())
-    body = json.dumps(pipeline_definition(bucket, role, family))
+    body = json.dumps(training_pipeline_definition(bucket, role, family))
     steps = [s["Name"] for s in json.loads(body)["Steps"]]
-    if steps != STEP_NAMES:
+    if steps != TRAINING_STEPS:
         raise SystemExit(f"unexpected steps {steps}")
     sm.update_pipeline(PipelineName=name, PipelineDefinition=body, RoleArn=role)
     try:

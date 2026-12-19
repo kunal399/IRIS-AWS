@@ -17,7 +17,7 @@ jobs:
       - name: Install lab deps
         run: pip install -r requirements-lab.txt pytest
       - name: Lab unit tests
-        run: PYTHONPATH=. pytest tests/lab -q --tb=short
+        run: PYTHONPATH=. pytest tests/test_sklearn_pipelines.py -q --tb=short
 
   docker:
     runs-on: ubuntu-latest

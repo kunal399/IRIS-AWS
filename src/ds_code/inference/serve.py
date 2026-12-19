@@ -1,6 +1,5 @@
-"""SageMaker-compatible HTTP server for the lab sklearn model."""
+"""SageMaker-compatible HTTP server for the sklearn iris model."""
 import os
-import json
 import joblib
 from flask import Flask, request, jsonify
 

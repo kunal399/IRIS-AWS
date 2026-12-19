@@ -1,4 +1,4 @@
-"""Collect SageMaker batch-transform scores for the lab inference pipeline."""
+"""Collect SageMaker batch-transform scores for the inference pipeline."""
 import glob
 import os
 

@@ -1,4 +1,4 @@
-"""SageMaker sklearn serving functions for lab batch transform."""
+"""SageMaker sklearn serving functions for batch transform."""
 import io
 import os
 

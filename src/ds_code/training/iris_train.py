@@ -1,4 +1,4 @@
-"""SageMaker training entrypoint for the personal AWS lab (sklearn Iris)."""
+"""SageMaker training entrypoint for sklearn Iris (personal AWS lab)."""
 import glob
 import os
 import shutil
@@ -30,7 +30,9 @@ def _copy_inference(model_dir):
     code_dir = os.path.join(model_dir, "code")
     os.makedirs(code_dir, exist_ok=True)
     dest = os.path.join(code_dir, INFERENCE_NAME)
-    here = os.path.join(os.path.dirname(__file__), INFERENCE_NAME)
+    here = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "inference", "sklearn_inference.py")
+    )
     if os.path.isfile(here):
         shutil.copyfile(here, dest)
         return dest

@@ -30,7 +30,7 @@ Training uses sklearn Iris (lab). Original PCS/LSTM + Nexus Dockerfiles are `Doc
 
 ## SageMaker training pipeline (lab)
 
-Live pipeline name: **`iris-training-pipeline`**. Definition in repo: `src/lab_pipeline.py`.
+Live pipeline name: **`iris-training-pipeline`**. Definition in repo: `src/pipeline.py` (`training_pipeline_definition`).
 
 The graph still uses the original five step names (`CreatePCSDataset` → `TrainOrdinalMLP` → `CreatePCSModel` → `RegisterModel` → `BatchInferencePCS`). Inside those steps the lab trains **sklearn `LogisticRegression` on `load_iris`**, not PCS short-call.
 
@@ -47,7 +47,7 @@ That seeds `preprocess.py` + `sourcedir.tar.gz`, updates the pipeline from this 
 
 ## SageMaker inference pipeline (lab)
 
-Live pipeline name: **`lab-iris-inference-pipeline`**. Definition: `src/lab_inference_pipeline.py`.
+Live pipeline name: **`lab-iris-inference-pipeline`**. Same file: `src/pipeline.py` (`inference_pipeline_definition`).
 
 This graph does **not** train. It scores with registered package `iris-packages/1`:
 
@@ -89,7 +89,7 @@ PYTHONPATH=. python scripts/run_iris_inference_pipeline.py
 
 ```bash
 pip install -r requirements-lab.txt pytest
-PYTHONPATH=. pytest tests/lab -q
+PYTHONPATH=. pytest tests/test_sklearn_pipelines.py -q
 docker build -f training_docker_script/Dockerfile -t iris-lab-training .
 docker build -f inference_docker_script/Dockerfile -t iris-lab-inference .
 ```

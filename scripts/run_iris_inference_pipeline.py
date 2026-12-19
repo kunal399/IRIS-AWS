@@ -11,7 +11,7 @@ import time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
-from src.lab_inference_pipeline import STEP_NAMES, pipeline_definition  # noqa: E402
+from src.pipeline import INFERENCE_STEPS, inference_pipeline_definition  # noqa: E402
 
 
 def _repo_bytes(relpath):
@@ -41,12 +41,12 @@ def main():
     if not bucket:
         raise SystemExit("set LAB_OUTPUT_BUCKET")
     print("pipeline", name, "bucket", bucket, flush=True)
-    s3.put_object(Bucket=bucket, Key="lab/code/batch_preprocess.py", Body=_repo_bytes("src/ds_code/lab/batch_preprocess.py"))
-    s3.put_object(Bucket=bucket, Key="lab/code/process.py", Body=_repo_bytes("src/ds_code/lab/process.py"))
-    s3.put_object(Bucket=bucket, Key="lab/code/publish.py", Body=_repo_bytes("src/ds_code/lab/publish.py"))
-    body = json.dumps(pipeline_definition(bucket, role, pkg))
+    s3.put_object(Bucket=bucket, Key="lab/code/batch_preprocess.py", Body=_repo_bytes("src/ds_code/inference/batch_preprocess.py"))
+    s3.put_object(Bucket=bucket, Key="lab/code/process.py", Body=_repo_bytes("src/ds_code/inference/process.py"))
+    s3.put_object(Bucket=bucket, Key="lab/code/publish.py", Body=_repo_bytes("src/ds_code/inference/publish.py"))
+    body = json.dumps(inference_pipeline_definition(bucket, role, pkg))
     steps = [s["Name"] for s in json.loads(body)["Steps"]]
-    if steps != STEP_NAMES:
+    if steps != INFERENCE_STEPS:
         raise SystemExit(f"unexpected steps {steps}")
     if any(s["Type"] == "Training" for s in json.loads(body)["Steps"]):
         raise SystemExit("inference pipeline must not contain Training")

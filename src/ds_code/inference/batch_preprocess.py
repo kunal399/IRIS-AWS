@@ -1,4 +1,4 @@
-"""Batch-only iris CSV for the lab inference SageMaker pipeline (no labels, no training)."""
+"""Batch-only iris CSV for the SageMaker inference pipeline (no labels, no training)."""
 import os
 
 from sklearn.datasets import load_iris

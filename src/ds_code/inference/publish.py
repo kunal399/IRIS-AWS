@@ -1,4 +1,4 @@
-"""Publish a marker after lab inference post-processing."""
+"""Publish a marker after inference post-processing."""
 import glob
 import os
 

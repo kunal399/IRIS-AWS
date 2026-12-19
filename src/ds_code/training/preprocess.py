@@ -1,4 +1,4 @@
-"""Create sklearn Iris CSVs for the lab SageMaker processing step."""
+"""Create sklearn Iris CSVs for the SageMaker training processing step."""
 import os
 
 from sklearn.datasets import load_iris
