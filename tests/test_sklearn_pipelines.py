@@ -1,3 +1,5 @@
+import json
+
 from src.ds_code.inference.batch_preprocess import write_batch_csv
 from src.ds_code.inference.process import collect_scores
 from src.ds_code.inference.publish import publish
@@ -10,6 +12,15 @@ from src.pipeline import inference_pipeline_definition, training_pipeline_defini
 def test_training_pipeline_steps():
     body = training_pipeline_definition("bucket", "arn:aws:iam::837851420512:role/x", "iris")
     assert [s["Name"] for s in body["Steps"]] == TRAINING_STEPS
+    assert TRAINING_STEPS == [
+        "CreatePCSDataset",
+        "TrainOrdinalMLP",
+        "CreatePCSModel",
+        "RegisterModel",
+        "BatchInferencePCS",
+    ]
+    assert all("iris" not in s["Name"].lower() for s in body["Steps"])
+    assert "/pcs/" in json.dumps(body)
     assert body["Steps"][3]["Arguments"]["ModelPackageGroupName"] == "iris-packages"
 
 

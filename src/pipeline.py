@@ -74,7 +74,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                                 "OutputName": "train",
                                 "AppManaged": False,
                                 "S3Output": {
-                                    "S3Uri": f"s3://{bucket}/iris/train",
+                                    "S3Uri": f"s3://{bucket}/pcs/train",
                                     "LocalPath": "/opt/ml/processing/train",
                                     "S3UploadMode": "EndOfJob",
                                 },
@@ -83,7 +83,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                                 "OutputName": "bid_dates",
                                 "AppManaged": False,
                                 "S3Output": {
-                                    "S3Uri": f"s3://{bucket}/iris/batch-input-df",
+                                    "S3Uri": f"s3://{bucket}/pcs/batch-input-df",
                                     "LocalPath": "/opt/ml/processing/output",
                                     "S3UploadMode": "EndOfJob",
                                 },
@@ -176,7 +176,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                         "ContentType": "text/csv",
                         "SplitType": "Line",
                     },
-                    "TransformOutput": {"S3OutputPath": f"s3://{bucket}/iris/batch-out"},
+                    "TransformOutput": {"S3OutputPath": f"s3://{bucket}/pcs/batch-out"},
                     "TransformResources": {
                         "InstanceCount": 1,
                         "InstanceType": "ml.m5.large",
