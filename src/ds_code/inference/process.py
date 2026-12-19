@@ -12,7 +12,8 @@ def collect_scores(pred_dir, output_dir):
     ]
     summary = os.path.join(output_dir, "summary.txt")
     with open(summary, "w", encoding="utf-8") as handle:
-        handle.write(f"files={len(files)}\n")
+        # Use chr(10) so copies of this script into Lambda seed strings stay valid Python.
+        handle.write("files=" + str(len(files)) + chr(10))
     scores = os.path.join(output_dir, "scores.csv")
     for path in files:
         if path.endswith(".out") or path.endswith(".csv"):

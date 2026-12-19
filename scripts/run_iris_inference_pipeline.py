@@ -42,6 +42,7 @@ def main():
         raise SystemExit("set LAB_OUTPUT_BUCKET")
     print("pipeline", name, "bucket", bucket, flush=True)
     s3.put_object(Bucket=bucket, Key="lab/code/batch_preprocess.py", Body=_repo_bytes("src/ds_code/inference/batch_preprocess.py"))
+    s3.put_object(Bucket=bucket, Key="lab/code/preprocess.py", Body=_repo_bytes("src/ds_code/inference/batch_preprocess.py"))
     s3.put_object(Bucket=bucket, Key="lab/code/process.py", Body=_repo_bytes("src/ds_code/inference/process.py"))
     s3.put_object(Bucket=bucket, Key="lab/code/publish.py", Body=_repo_bytes("src/ds_code/inference/publish.py"))
     body = json.dumps(inference_pipeline_definition(bucket, role, pkg))

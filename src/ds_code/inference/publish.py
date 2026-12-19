@@ -12,7 +12,7 @@ def publish(summary_dir, output_dir):
     ]
     path = os.path.join(output_dir, "published.txt")
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write(f"published={len(files)}\n")
+        handle.write("published=" + str(len(files)) + chr(10))
     return path
 
 
