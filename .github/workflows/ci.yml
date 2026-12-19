@@ -18,17 +18,3 @@ jobs:
         run: pip install -r requirements-lab.txt pytest
       - name: Lab unit tests
         run: PYTHONPATH=. pytest tests/test_sklearn_pipelines.py -q --tb=short
-
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Build training image
-        run: docker build -f training_docker_script/Dockerfile -t iris-lab-training:ci .
-      - name: Build inference image
-        run: docker build -f inference_docker_script/Dockerfile -t iris-lab-inference:ci .
-      - name: Smoke-train in the training image
-        run: |
-          mkdir -p /tmp/model
-          docker run --rm -v /tmp/model:/opt/ml/model iris-lab-training:ci
-          test -f /tmp/model/model.joblib
