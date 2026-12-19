@@ -13,14 +13,14 @@ def test_training_pipeline_steps():
     body = training_pipeline_definition("bucket", "arn:aws:iam::837851420512:role/x", "iris")
     assert [s["Name"] for s in body["Steps"]] == TRAINING_STEPS
     assert TRAINING_STEPS == [
-        "CreatePCSDataset",
-        "TrainOrdinalMLP",
-        "CreatePCSModel",
+        "CreateIrisDataset",
+        "TrainIris",
+        "CreateIrisModel",
         "RegisterModel",
-        "BatchInferencePCS",
+        "BatchInferenceIris",
     ]
-    assert all("iris" not in s["Name"].lower() for s in body["Steps"])
-    assert "/pcs/" in json.dumps(body)
+    assert all("pcs" not in s["Name"].lower() for s in body["Steps"])
+    assert "/iris/" in json.dumps(body)
     assert body["Steps"][3]["Arguments"]["ModelPackageGroupName"] == "iris-packages"
 
 
@@ -32,7 +32,8 @@ def test_inference_pipeline_has_no_training():
     )
     assert [s["Name"] for s in body["Steps"]] == INFERENCE_STEPS
     assert all(s["Type"] != "Training" for s in body["Steps"])
-    assert "TrainOrdinalMLP" not in INFERENCE_STEPS
+    assert "TrainIris" not in INFERENCE_STEPS
+    assert all("pcs" not in s["Name"].lower() for s in body["Steps"])
     assert TRAINING_STEPS != INFERENCE_STEPS
 
 

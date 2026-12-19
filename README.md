@@ -32,7 +32,7 @@ Training uses sklearn Iris (lab). Original PCS/LSTM + Nexus Dockerfiles are `Doc
 
 Live pipeline name: **`iris-training-pipeline`**. Definition in repo: `src/pipeline.py` (`training_pipeline_definition`).
 
-Studio step names are **PCS** (not iris): `CreatePCSDataset` → `TrainOrdinalMLP` → `CreatePCSModel` → `RegisterModel` → `BatchInferencePCS`. Inside those steps the lab still trains sklearn `LogisticRegression` on `load_iris`. Artifact prefixes are `s3://…/pcs/…`.
+Studio step names are **iris** (not PCS): `CreateIrisDataset` → `TrainIris` → `CreateIrisModel` → `RegisterModel` → `BatchInferenceIris`. The lab trains sklearn `LogisticRegression` on `load_iris`. Artifact prefixes are `s3://…/iris/…`.
 
 Working execution in 837851420512: `vtfwl9dtvw9e` (Succeeded). Model package `iris-packages/1`.
 
@@ -51,7 +51,7 @@ Live pipeline name: **`lab-iris-inference-pipeline`**. Same file: `src/pipeline.
 
 This graph does **not** train. It scores with registered package `iris-packages/1`:
 
-`CreatePCSDataset` → `CreatePCSModel` → `BatchInferencePCS` → `ProcessBatchResults` → `PublishBatchOutput`
+`CreateIrisDataset` → `CreateIrisModel` → `BatchInferenceIris` → `ProcessBatchResults` → `PublishBatchOutput`
 
 Working execution: `d1y56n9hqau9` (Succeeded). Batch output twelve class-0 predictions on the first 12 setosa rows. Endpoint from SC launch: `lab-iris-ep`.
 

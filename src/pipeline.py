@@ -10,16 +10,16 @@ SKLEARN_IMAGE = (
     "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-scikit-learn:1.2-1-cpu-py3"
 )
 TRAINING_STEPS = [
-    "CreatePCSDataset",
-    "TrainOrdinalMLP",
-    "CreatePCSModel",
+    "CreateIrisDataset",
+    "TrainIris",
+    "CreateIrisModel",
     "RegisterModel",
-    "BatchInferencePCS",
+    "BatchInferenceIris",
 ]
 INFERENCE_STEPS = [
-    "CreatePCSDataset",
-    "CreatePCSModel",
-    "BatchInferencePCS",
+    "CreateIrisDataset",
+    "CreateIrisModel",
+    "BatchInferenceIris",
     "ProcessBatchResults",
     "PublishBatchOutput",
 ]
@@ -28,18 +28,18 @@ INFERENCE_STEPS = [
 def training_pipeline_definition(bucket, role_arn, family="iris"):
     img = SKLEARN_IMAGE
     train_get = {
-        "Get": "Steps.CreatePCSDataset.ProcessingOutputConfig.Outputs['train'].S3Output.S3Uri"
+        "Get": "Steps.CreateIrisDataset.ProcessingOutputConfig.Outputs['train'].S3Output.S3Uri"
     }
     batch_get = {
-        "Get": "Steps.CreatePCSDataset.ProcessingOutputConfig.Outputs['bid_dates'].S3Output.S3Uri"
+        "Get": "Steps.CreateIrisDataset.ProcessingOutputConfig.Outputs['bid_dates'].S3Output.S3Uri"
     }
-    model_get = {"Get": "Steps.TrainOrdinalMLP.ModelArtifacts.S3ModelArtifacts"}
-    model_name_get = {"Get": "Steps.CreatePCSModel.ModelName"}
+    model_get = {"Get": "Steps.TrainIris.ModelArtifacts.S3ModelArtifacts"}
+    model_name_get = {"Get": "Steps.CreateIrisModel.ModelName"}
     return {
         "Version": "2020-12-01",
         "Steps": [
             {
-                "Name": "CreatePCSDataset",
+                "Name": "CreateIrisDataset",
                 "Type": "Processing",
                 "Arguments": {
                     "AppSpecification": {
@@ -74,7 +74,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                                 "OutputName": "train",
                                 "AppManaged": False,
                                 "S3Output": {
-                                    "S3Uri": f"s3://{bucket}/pcs/train",
+                                    "S3Uri": f"s3://{bucket}/iris/train",
                                     "LocalPath": "/opt/ml/processing/train",
                                     "S3UploadMode": "EndOfJob",
                                 },
@@ -83,7 +83,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                                 "OutputName": "bid_dates",
                                 "AppManaged": False,
                                 "S3Output": {
-                                    "S3Uri": f"s3://{bucket}/pcs/batch-input-df",
+                                    "S3Uri": f"s3://{bucket}/iris/batch-input-df",
                                     "LocalPath": "/opt/ml/processing/output",
                                     "S3UploadMode": "EndOfJob",
                                 },
@@ -93,7 +93,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                 },
             },
             {
-                "Name": "TrainOrdinalMLP",
+                "Name": "TrainIris",
                 "Type": "Training",
                 "Arguments": {
                     "AlgorithmSpecification": {
@@ -126,7 +126,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                 },
             },
             {
-                "Name": "CreatePCSModel",
+                "Name": "CreateIrisModel",
                 "Type": "Model",
                 "Arguments": {
                     "ExecutionRoleArn": role_arn,
@@ -163,9 +163,9 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                 },
             },
             {
-                "Name": "BatchInferencePCS",
+                "Name": "BatchInferenceIris",
                 "Type": "Transform",
-                "DependsOn": ["CreatePCSModel"],
+                "DependsOn": ["CreateIrisModel"],
                 "Arguments": {
                     "ModelName": model_name_get,
                     "TransformInput": {
@@ -176,7 +176,7 @@ def training_pipeline_definition(bucket, role_arn, family="iris"):
                         "ContentType": "text/csv",
                         "SplitType": "Line",
                     },
-                    "TransformOutput": {"S3OutputPath": f"s3://{bucket}/pcs/batch-out"},
+                    "TransformOutput": {"S3OutputPath": f"s3://{bucket}/iris/batch-out"},
                     "TransformResources": {
                         "InstanceCount": 1,
                         "InstanceType": "ml.m5.large",
@@ -239,10 +239,10 @@ def inference_pipeline_definition(bucket, role_arn, package_arn):
         "S3DataDistributionType": "FullyReplicated",
     }
     batch_get = {
-        "Get": "Steps.CreatePCSDataset.ProcessingOutputConfig.Outputs['out'].S3Output.S3Uri"
+        "Get": "Steps.CreateIrisDataset.ProcessingOutputConfig.Outputs['out'].S3Output.S3Uri"
     }
-    model_name_get = {"Get": "Steps.CreatePCSModel.ModelName"}
-    xform_get = {"Get": "Steps.BatchInferencePCS.TransformOutput.S3OutputPath"}
+    model_name_get = {"Get": "Steps.CreateIrisModel.ModelName"}
+    xform_get = {"Get": "Steps.BatchInferenceIris.TransformOutput.S3OutputPath"}
     proc_get = {
         "Get": "Steps.ProcessBatchResults.ProcessingOutputConfig.Outputs['out'].S3Output.S3Uri"
     }
@@ -250,14 +250,14 @@ def inference_pipeline_definition(bucket, role_arn, package_arn):
         "Version": "2020-12-01",
         "Steps": [
             _proc_step(
-                "CreatePCSDataset",
+                "CreateIrisDataset",
                 "batch_preprocess.py",
                 f"s3://{bucket}/iris/batch-in",
                 role_arn=role_arn,
                 bucket=bucket,
             ),
             {
-                "Name": "CreatePCSModel",
+                "Name": "CreateIrisModel",
                 "Type": "Model",
                 "Arguments": {
                     "ExecutionRoleArn": role_arn,
@@ -265,9 +265,9 @@ def inference_pipeline_definition(bucket, role_arn, package_arn):
                 },
             },
             {
-                "Name": "BatchInferencePCS",
+                "Name": "BatchInferenceIris",
                 "Type": "Transform",
-                "DependsOn": ["CreatePCSModel", "CreatePCSDataset"],
+                "DependsOn": ["CreateIrisModel", "CreateIrisDataset"],
                 "Arguments": {
                     "ModelName": model_name_get,
                     "TransformInput": {
